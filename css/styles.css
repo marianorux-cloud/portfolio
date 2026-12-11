@@ -671,13 +671,21 @@ a {
   padding: var(--space-xl) var(--space-md);
 }
 
-.page__header,
-.section-header__title {
+.page__header {
   font-size: 2rem;
   line-height: 1.2;
   font-weight: var(--font-weight-medium);
   color: var(--color-text);
   margin-bottom: var(--space-sm);
+}
+
+/* Work/film page titles. Matches the original .work-title/.film-title:
+   --text-lg, regular weight, no responsive scaling. */
+.section-header__title {
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--leading-tight);
+  color: var(--color-text);
 }
 
 .section-header {
@@ -770,7 +778,6 @@ a {
   color: var(--color-text);
   font-weight: var(--font-weight-regular);
 }
-
 
 .text--grainy {
   color: var(--color-text);
@@ -892,22 +899,6 @@ a {
   font-weight: var(--font-weight-regular);
 }
 
-.experience__view-work {
-  display: inline-block;
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--color-text);
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
-  transition: color 200ms ease;
-}
-
-.experience__view-work:hover {
-  color: #0975f1;
-}
-
 /* Mobile: inline with title, right-aligned */
 @media (max-width: 767px) {
   .experience__inner {
@@ -919,18 +910,6 @@ a {
   .experience__title {
     margin-bottom: 0;
   }
-  .experience__view-work {
-    margin-left: auto;
-  }
-}
-
-/* Tablet/Desktop: under the title */
-@media (min-width: 768px) {
-  .experience__view-work {
-    margin-top: var(--space-xs);
-    margin-bottom: var(--space-md);
-    margin-left: 0;
-  }
 }
 
 .experience__list {
@@ -939,7 +918,6 @@ a {
   width: 100%;
 }
 
-.experience__row,
 .experience-row {
   display: flex;
   flex-direction: row;
@@ -971,35 +949,6 @@ a {
 }
 
 .experience-row__meta {
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-regular);
-  line-height: var(--leading-normal);
-  color: var(--text-secondary);
-  flex-shrink: 0;
-  text-align: right;
-}
-
-.experience__role {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-}
-
-.experience__title-primary {
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-medium);
-  line-height: var(--leading-normal);
-  color: var(--color-text);
-}
-
-.experience__company {
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-regular);
-  line-height: var(--leading-normal);
-  color: var(--color-text);
-}
-
-.experience__years {
   font-size: var(--text-base);
   font-weight: var(--font-weight-regular);
   line-height: var(--leading-normal);
@@ -1036,42 +985,17 @@ a {
 }
 
 @media (max-width: 480px) {
-  .experience__row {
+  .experience-row {
     flex-wrap: wrap;
     gap: 0;
   }
-  .experience__role {
+  .experience-row__primary {
     flex-basis: 100%;
   }
-  .experience__years {
+  .experience-row__meta {
     flex-basis: 100%;
     text-align: left;
     margin-top: 0.125rem;
-  }
-}
-
-/* ============================================
-   Experience view-work button
-   ============================================ */
-
-.experience__view-work {
-  display: none; /* default hidden, shown via breakpoints */
-}
-
-@media (max-width: 767px) {
-  .experience__view-work {
-    display: block;
-    width: 100%;
-    text-align: center;
-    margin-top: var(--space-md);
-  }
-}
-
-@media (min-width: 768px) {
-  .experience__view-work {
-    display: block;
-    margin-top: var(--space-md);
-    width: max-content;
   }
 }
 
@@ -1433,21 +1357,6 @@ body.custom-cursor-active label {
 /* ============================================
    Work page
    ============================================ */
-
-.work-header,
-.film-header {
-  max-width: var(--max-width);
-  margin: 0 auto;
-  padding: var(--space-xs) var(--space-md) 0;
-}
-
-.work-title,
-.film-title {
-  font-size: var(--text-lg);
-  font-weight: var(--font-weight-regular);
-  line-height: var(--leading-tight);
-  color: var(--color-text);
-}
 
 .work-filters {
   display: flex;
@@ -1914,9 +1823,8 @@ body.custom-cursor-active label {
   gap: var(--space-xs);
 }
 
-/* Modal prev/next footer. Token values mirror .project-card__details, but the
-   class is deliberately not shared: that block is card-scoped, and reusing it
-   would couple the modal to the grid. */
+/* Modal prev/next footer. The class is deliberately not shared with the
+   card-scoped button block: that would couple the modal to the grid. */
 .project-modal__nav {
   display: flex;
   justify-content: space-between;
@@ -1926,18 +1834,259 @@ body.custom-cursor-active label {
   margin-top: var(--modal-block-gap);
 }
 
-/* Outline button. The 2px border is paid for out of the padding, so the label
-   keeps the same offset from the element edge and the outer box stays the size
-   the solid card button was. The hover fill is the theme extreme on purpose:
-   --color-text is #282828 / #3a3632 / #e5e5e5, none of which is a full
-   inversion. Keeping it in one property holds the theme branch to two rules,
-   with no !important. */
+@media (max-width: 767px) {
+  .project-modal__content {
+    padding: var(--space-xl) var(--space-md);
+  }
+}
+
+.project-modal__grid {
+  display: grid;
+  grid-template-columns: var(--grid-template, 44% 4% 44%);
+  gap: 4%;
+  align-items: center;
+  margin-bottom: 0;
+}
+
+.project-modal__grid-item { min-width: 0; }
+
+.project-modal__grid-arrow {
+  width: 20px;
+  height: 20px;
+  justify-self: center;
+  align-self: center;
+  color: var(--color-text);
+  opacity: 0.5;
+}
+
+.project-modal__grid-captions {
+  display: grid;
+  grid-template-columns: var(--grid-template, 44% 4% 44%);
+  gap: 4%;
+  margin-top: var(--space-2xs);
+}
+
+.project-modal__grid-captions .project-modal__caption {
+  margin-top: 0;
+}
+
+.project-modal__grid-caption-spacer {
+  grid-column: 2;
+}
+
+.project-modal__split {
+  display: grid;
+  grid-template-columns: var(--split-template, 1fr 1fr);
+  gap: var(--space-md);
+  margin-bottom: 0;
+}
+
+.project-modal__split-text {
+  min-width: 0;
+}
+
+.project-modal__split-media {
+  display: grid;
+  grid-template-columns: 1fr 3fr;
+  align-items: stretch;
+  gap: var(--space-sm);
+  overflow: hidden;
+}
+
+.project-modal__split-media > .project-modal__media {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.project-modal__split-media > .project-modal__media:first-child {
+  position: relative;
+}
+
+.project-modal__split-media > .project-modal__media:first-child img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.project-modal__split-media img {
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.project-modal__video {
+  margin-bottom: 0;
+}
+
+.project-modal__video iframe {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: none;
+}
+
+.project-modal__video-poster {
+  position: relative;
+  display: block;
+  width: 100%;
+  cursor: pointer;
+  border: none;
+  padding: 0;
+  background: none;
+}
+
+.project-modal__video-poster-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--color-text);
+}
+
+.project-modal__video-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 60px;
+  height: 60px;
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 20px;
+  pointer-events: none;
+}
+
+@media (max-width: 767px) {
+  .project-modal__split {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 768px) {
+  .projects-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-md);
+  }
+
+  .project-card:nth-child(2) {
+    border-top: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .project-card {
+    padding-bottom: var(--space-md);
+  }
+}
+
+@media (min-width: 768px) {
+  .section-header {
+    padding: var(--space-xs) var(--space-lg) 0;
+  }
+
+  .projects-grid {
+    padding: 0 var(--space-lg) 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .projects-grid {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+
+  .project-card:nth-child(3) {
+    border-top: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .cursor {
+    display: none;
+  }
+
+  body {
+    cursor: auto;
+  }
+
+  body.custom-cursor-active {
+    cursor: auto;
+  }
+
+  .filter-pill,
+  .project-card {
+    border: 1px solid CanvasText;
+  }
+
+  .text--grainy {
+    background: none;
+    -webkit-text-fill-color: CanvasText;
+    color: CanvasText;
+  }
+}
+
+@media print {
+  .cursor,
+  .theme-toggle,
+  .navbar__toggle,
+  .mobile-menu {
+    display: none !important;
+  }
+
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  .text--grainy {
+    background: none !important;
+    -webkit-text-fill-color: black !important;
+    color: black !important;
+  }
+
+  a {
+    text-decoration: underline;
+    color: black;
+  }
+
+  /* These set an explicit color, so the inherited black from the body rule
+     above never reaches them and they keep printing the theme foreground on
+     white paper. The modal paints its own surface, so it needs that
+     neutralized too or dark text would land on a dark box. */
+  .project-card__overline,
+  .project-card__title,
+  .project-card__description,
+  .experience-row__meta,
+  .project-modal__overline,
+  .project-modal__caption,
+  .project-modal__title,
+  .project-modal__text {
+    color: #1a1a1a !important;
+  }
+
+  .project-modal {
+    background: white !important;
+    color: #1a1a1a !important;
+  }
+
+  .project-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
 
 /* ============================================
    Film page
    ============================================ */
 
-.film-header__top,
 .section-header__top {
   display: flex;
   align-items: center;
