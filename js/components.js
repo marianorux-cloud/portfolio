@@ -81,21 +81,21 @@
     document.querySelectorAll('.navbar__item a[aria-current="page"]').forEach(el => {
       el.removeAttribute('aria-current');
     });
-    document.querySelectorAll('.mobile-menu__item--active').forEach(el => {
+    document.querySelectorAll('.navbar__item--active').forEach(el => {
       el.classList.remove('mobile-menu__item--active');
     });
-    document.querySelectorAll('.mobile-menu__item a[aria-current="page"]').forEach(el => {
+    document.querySelectorAll('.navbar__item a[aria-current="page"]').forEach(el => {
       el.removeAttribute('aria-current');
     });
 
     // Set active based on current page
-    const navLinks = document.querySelectorAll('.navbar__list a, .mobile-menu__list a');
+    const navLinks = document.querySelectorAll('.navbar__list a, .navbar__list a');
     navLinks.forEach(link => {
       const label = (link.textContent || '').trim().toLowerCase();
       if (label !== currentPage) return;
 
       link.setAttribute('aria-current', 'page');
-      const parent = link.closest('.navbar__item, .mobile-menu__item');
+      const parent = link.closest('.navbar__item, .navbar__item');
       if (parent) {
         parent.classList.add(parent.classList.contains('mobile-menu__item') ? 'mobile-menu__item--active' : 'navbar__item--active');
       }

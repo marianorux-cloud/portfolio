@@ -151,8 +151,8 @@
    function initInjectedComponents() {
      /* ---------- Mobile menu ---------- */
      const mobileMenuToggle = document.querySelector(".navbar__toggle");
-     const mobileMenuClose = document.querySelector(".mobile-menu__close");
-     const mobileMenu = document.getElementById("mobile-menu");
+     const mobileMenuClose = document.querySelector(".navbar__menu-close");
+     const mobileMenu = document.getElementById("site-menu");
 
      if (mobileMenuToggle && mobileMenuClose && mobileMenu) {
        /* The background the menu makes inert while it is open. #mobile-menu is a
@@ -191,7 +191,7 @@
          if (hideTimer) clearTimeout(hideTimer);
          hideTimer = setTimeout(() => {
            hideTimer = null;
-           if (!mobileMenu.classList.contains("mobile-menu--open")) {
+           if (!mobileMenu.hasAttribute("open")) {
              mobileMenu.hidden = true;
            }
          }, HIDE_FALLBACK_MS);
@@ -228,7 +228,7 @@
        mobileMenu.addEventListener("transitionend", (e) => {
          if (
            e.target === mobileMenu &&
-           !mobileMenu.classList.contains("mobile-menu--open")
+           !mobileMenu.hasAttribute("open")
          ) {
            if (hideTimer) {
              clearTimeout(hideTimer);
@@ -250,7 +250,7 @@
        document.addEventListener("keydown", (e) => {
          if (
            e.key !== "Escape" ||
-           !mobileMenu.classList.contains("mobile-menu--open")
+           !mobileMenu.hasAttribute("open")
          )
            return;
          e.preventDefault();
@@ -260,7 +260,7 @@
        mobileMenu.addEventListener("keydown", (e) => {
          if (
            e.key !== "Tab" ||
-           !mobileMenu.classList.contains("mobile-menu--open")
+           !mobileMenu.hasAttribute("open")
          )
            return;
          /* Same hidden-subtree filter as the lightbox and project modal
@@ -287,7 +287,7 @@
          }
        });
 
-       const mobileNavLinks = mobileMenu.querySelectorAll(".mobile-menu__list a");
+       const mobileNavLinks = mobileMenu.querySelectorAll(".navbar__list a");
        mobileNavLinks.forEach((link) => {
          link.addEventListener("click", () => {
            const to = getDestination(link.getAttribute("href"));
