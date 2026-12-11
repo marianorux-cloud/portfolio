@@ -41,6 +41,7 @@
     const modal = document.getElementById("privacy-modal");
     const trigger = document.querySelector(".footer__privacy-btn");
     const closeBtn = modal && modal.querySelector(".privacy-modal__close");
+    const overlay = modal && modal.querySelector(".privacy-modal__overlay");
     const toggle = document.getElementById("toggle-engagement-tracking");
     const invasive = document.getElementById("toggle-invasive-tracking");
     if (!modal || !trigger || !closeBtn || !toggle) return;
@@ -94,7 +95,7 @@
 
     trigger.addEventListener("click", open);
     closeBtn.addEventListener("click", close);
-    modal.querySelector(".privacy-modal__overlay").addEventListener("click", close);
+    if (overlay) overlay.addEventListener("click", close);
 
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;

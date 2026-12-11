@@ -53,7 +53,13 @@
 
   function focusRestoreTarget() {
     if (window.DialogUtil.isRestorable(lastFocusedElement)) return lastFocusedElement;
-    return document.querySelector(window.DialogUtil.FOCUSABLE_SELECTOR) || document.body;
+    /* First match can sit inside a closed dialog, where focus() is a silent
+       no-op that strands the caret on body. Skip hidden subtrees. */
+    const candidates = document.querySelectorAll(window.DialogUtil.FOCUSABLE_SELECTOR);
+    for (let i = 0; i < candidates.length; i++) {
+      if (!candidates[i].closest("[hidden]")) return candidates[i];
+    }
+    return document.body;
   }
 
   function scheduleHide() {
@@ -72,6 +78,10 @@
   let analyticsContext = null;
   let hideTimer = null;
   let shouldBeOpen = false;
+  /* Inline value before the first open, so a dialog underneath (the project
+     modal, which locks the body with an inline style too) is not unlocked by
+     closing the lightbox. */
+  let bodyOverflowBeforeOpen = "";
   const HIDE_FALLBACK_MS = 300;
 
   /* A [hidden] subtree is not tabbable, but FOCUSABLE_SELECTOR only screens
@@ -88,6 +98,7 @@
   /* ── Render ── */
   function renderCurrentItem() {
     const item = items[currentIndex];
+    if (!item) return;
 
     if (item.video) {
       imgEl.style.display = "none";
@@ -121,7 +132,10 @@
 
   /* ── API ── */
   function open(config, context) {
-    items = config.items || [];
+    items = (config && config.items) || [];
+    /* Without at least one item every read of items[currentIndex] below is a
+       TypeError on undefined. */
+    if (items.length === 0) return;
     showNav = config.showNav !== undefined ? config.showNav : true;
     currentIndex = Math.max(0, Math.min(config.startIndex || 0, items.length - 1));
     analyticsContext = context || null;
@@ -143,6 +157,10 @@
     requestAnimationFrame(function () {
       if (shouldBeOpen) lightbox.classList.add("lightbox--open");
     });
+    /* Only the first open records the page's own value: a second open while
+       the lightbox is already up must not record "hidden" as the value to
+       restore. */
+    if (!isOpen()) bodyOverflowBeforeOpen = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     closeEl.focus({ preventScroll: true });
   }
@@ -153,7 +171,7 @@
 
     shouldBeOpen = false;
     lightbox.classList.remove("lightbox--open");
-    document.body.style.overflow = "";
+    document.body.style.overflow = bodyOverflowBeforeOpen;
     const restoreTo = focusRestoreTarget();
     if (restoreTo && restoreTo.focus) {
       restoreTo.focus();
@@ -240,17 +258,17 @@
       return;
     }
     if (!showNav) return;
+    /* Routed through navigate() so keyboard and buttons share one path and the
+       arrow keypresses are tracked like the button clicks are. */
     if (e.key === "ArrowLeft") {
       if (items.length === 0) return;
       e.preventDefault();
-      currentIndex = (currentIndex - 1 + items.length) % items.length;
-      renderCurrentItem();
+      navigate(-1);
     }
     if (e.key === "ArrowRight") {
       if (items.length === 0) return;
       e.preventDefault();
-      currentIndex = (currentIndex + 1) % items.length;
-      renderCurrentItem();
+      navigate(1);
     }
   });
 })();

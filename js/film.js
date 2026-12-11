@@ -2,9 +2,13 @@
   "use strict";
 
   function makePlaceholder() {
+    /* fill="#d0d0d0", not "%23d0d0d0": encodeURIComponent() encodes the bare
+       "#" to %23 once. Writing %23 by hand double-encoded it to %2523, which
+       decodes to the invalid literal "%23d0d0d0" and painted every placeholder
+       black. */
     return "data:image/svg+xml," + encodeURIComponent(
       "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"220\" height=\"220\">" +
-        "<rect width=\"220\" height=\"220\" fill=\"%23d0d0d0\"/>" +
+        "<rect width=\"220\" height=\"220\" fill=\"#d0d0d0\"/>" +
       "</svg>"
     );
   }
@@ -47,7 +51,7 @@
         const photo = photos[index];
         const slug = photo ? deriveSlug(photo.src) : "unknown";
         if (window.Analytics) {
-          window.Analytics.track("film:image-enter", { index, slug, alt: photo.alt });
+          window.Analytics.track("film:image-enter", { index, slug, alt: photo ? photo.alt : "" });
         }
         const fullSrc = cell.dataset.src;
         const fullImg = new Image();
@@ -93,7 +97,7 @@
         const photo = photos[idx];
         const slug = photo ? deriveSlug(photo.src) : "unknown";
         if (window.Analytics) {
-          window.Analytics.track("film:cell-focus", { index: idx, slug, alt: photo.alt });
+          window.Analytics.track("film:cell-focus", { index: idx, slug, alt: photo ? photo.alt : "" });
         }
       });
       observer.observe(cell);
@@ -107,8 +111,8 @@
       const photo = photos[index];
       const slug = photo ? deriveSlug(photo.src) : "unknown";
       if (window.Analytics) {
-        window.Analytics.track("film:grid-open", { index, slug, alt: photo.alt });
-        window.Analytics.track(`film-${slug}:open`, { slug, index, alt: photo.alt });
+        window.Analytics.track("film:grid-open", { index, slug, alt: photo ? photo.alt : "" });
+        window.Analytics.track(`film-${slug}:open`, { slug, index, alt: photo ? photo.alt : "" });
       }
       window.Lightbox.open({ items: photos, startIndex: index, showNav: true }, { prefix: "film-grid", identity: slug });
     });
@@ -122,7 +126,7 @@
       const photo = photos[index];
       const slug = photo ? deriveSlug(photo.src) : "unknown";
       if (window.Analytics) {
-        window.Analytics.track(`film-${slug}:open`, { slug, index, alt: photo.alt });
+        window.Analytics.track(`film-${slug}:open`, { slug, index, alt: photo ? photo.alt : "" });
       }
       window.Lightbox.open({ items: photos, startIndex: index, showNav: true }, { prefix: "film-grid", identity: slug });
     });
