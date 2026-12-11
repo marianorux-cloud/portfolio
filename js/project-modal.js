@@ -6,7 +6,6 @@
   var currentProjectId = null;
   var lastFocused = null;
   var pushedState = false;
-  var closingViaHistory = false;
   var closeMethod = null;
   var modalScrollFired = new Set();
   var hideTimer = null;
@@ -81,7 +80,11 @@
             src: item.src,
             lightboxSrc: item.lightboxSrc || item.src,
             alt: item.alt || "",
-            caption: item.caption || ""
+            caption: item.caption || "",
+            /* Kept for the --split-media-ratio sum below. Dropping them made
+               that ratio 0 for every split section. */
+            width: item.width || 0,
+            height: item.height || 0
           };
         });
         if (!section.text && media.length === 0) return;
@@ -195,8 +198,7 @@
           if (section.arrows && idx < section.items.length - 1) {
             html +=
               '<svg class="project-modal__grid-arrow" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">';
-            html +=
-              '<path d="M16.1716 10.9999H4V12.9999H16.1716L10.8076 18.3638L12.2218 19.778L20 11.9999L12.2218 4.22168L10.8074 5.63589L16.1716 10.9999Z" />';
+            html += '<path d="' + ARROW_RIGHT_PATH + '" />';
             html += "</svg>";
           }
         });
@@ -430,7 +432,21 @@
 
   function focusRestoreTarget() {
     if (window.DialogUtil.isRestorable(lastFocused)) return lastFocused;
-    return getDeepLinkTarget(currentProjectId) || document.querySelector(window.DialogUtil.FOCUSABLE_SELECTOR) || document.body;
+    return (
+      getDeepLinkTarget(currentProjectId) ||
+      firstVisibleFocusable() ||
+      document.body
+    );
+  }
+
+  /* The first match in document order can be a control inside a closed dialog,
+     where focus() is a silent no-op that strands the caret on body. */
+  function firstVisibleFocusable() {
+    var candidates = document.querySelectorAll(window.DialogUtil.FOCUSABLE_SELECTOR);
+    for (var i = 0; i < candidates.length; i++) {
+      if (!candidates[i].closest("[hidden]")) return candidates[i];
+    }
+    return null;
   }
 
   function showProject(projectId) {
@@ -456,7 +472,11 @@
     requestAnimationFrame(function () {
       if (shouldBeOpen) modal.classList.add("project-modal--open");
     });
-    document.body.classList.add("modal-open");
+    /* Inline, not a class: .modal-open has no rule in css/styles.css, so the
+       page kept scrolling behind the dialog. Lightbox and privacy modal lock
+       the body the same way, and the lightbox restores whatever inline value
+       it found, so nesting stays correct. */
+    document.body.style.overflow = "hidden";
     return true;
   }
 
@@ -547,7 +567,7 @@
     }
     shouldBeOpen = false;
     modal.classList.remove("project-modal--open");
-    document.body.classList.remove("modal-open");
+    document.body.style.overflow = "";
     var restoreTo = focusRestoreTarget();
     if (restoreTo && restoreTo.focus) {
       restoreTo.focus();
@@ -561,7 +581,6 @@
     closeMethod = method || null;
 
     if (pushedState) {
-      closingViaHistory = true;
       history.back();
     } else {
       history.replaceState(null, "", location.pathname + location.search);
@@ -653,41 +672,49 @@
         teardown();
       }
       pushedState = false;
-      closingViaHistory = false;
     });
 
+    /* Every scroll event reads scrollHeight/clientHeight, which forces layout.
+       One read per frame is enough for four thresholds. */
+    var scrollTicking = false;
     modal.addEventListener("scroll", function () {
-      if (!currentProjectId) return;
-      var scrollableHeight = modal.scrollHeight - modal.clientHeight;
-      if (scrollableHeight <= 0) return;
-      var percent = Math.round(
-        (modal.scrollTop / scrollableHeight) * 100
-      );
-      [25, 50, 75, 100].forEach(function (threshold) {
-        if (
-          percent >= threshold &&
-          !modalScrollFired.has(threshold)
-        ) {
-          modalScrollFired.add(threshold);
+      if (!currentProjectId || scrollTicking) return;
+      scrollTicking = true;
+      requestAnimationFrame(function () {
+        scrollTicking = false;
+        if (!currentProjectId) return;
+        var scrollableHeight = modal.scrollHeight - modal.clientHeight;
+        if (scrollableHeight <= 0) return;
+        var percent = Math.round(
+          (modal.scrollTop / scrollableHeight) * 100
+        );
+        [25, 50, 75, 100].forEach(function (threshold) {
           if (
-            window.Analytics &&
-            typeof window.Analytics.track === "function"
+            percent >= threshold &&
+            !modalScrollFired.has(threshold)
           ) {
-            window.Analytics.track(currentProjectId + ":scroll-depth", {
-              slug: currentProjectId,
-              percent: threshold
-            });
+            modalScrollFired.add(threshold);
+            if (
+              window.Analytics &&
+              typeof window.Analytics.track === "function"
+            ) {
+              window.Analytics.track(currentProjectId + ":scroll-depth", {
+                slug: currentProjectId,
+                percent: threshold
+              });
+            }
           }
-        }
+        });
       });
     });
 
     document.addEventListener("click", function (e) {
       var btn = e.target.closest(".btn.btn--primary");
-      if (btn) {
-        e.preventDefault();
-        open(btn.dataset.projectId, "button");
-      }
+      /* preventDefault before knowing the control opens a project would kill
+         any future primary button that is not a project card control. */
+      if (!btn || !btn.dataset.projectId) return;
+      e.preventDefault();
+      open(btn.dataset.projectId, "button");
     });
 
     modal.addEventListener("click", function (e) {
@@ -788,7 +815,7 @@
     el.className = "project-modal";
     el.setAttribute("role", "dialog");
     el.setAttribute("aria-modal", "true");
-    el.setAttribute("aria-label", "Project details");
+    /* aria-labelledby wins over aria-label, so the stale label is noise. */
     el.setAttribute("aria-labelledby", "project-modal__title");
     el.setAttribute("tabindex", "-1");
     el.hidden = true;

@@ -38,6 +38,7 @@
     }
     // Initialize mobile menu and navbar tracking after components loaded
     initInjectedComponents();
+    initTracking();
     // Add accessibility attributes to project card images
     document.querySelectorAll('.project-card__image[tabindex="0"]').forEach(img => {
       img.setAttribute('role', 'button');
@@ -182,6 +183,7 @@
             call closeMenu() and must not be relied on for cleanup. */
          setBackgroundInert(false);
          mobileMenu.classList.remove("mobile-menu--open");
+         menuShouldBeOpen = false;
          mobileMenuToggle.setAttribute("aria-expanded", "false");
          mobileMenuToggle.setAttribute("aria-label", "Open menu");
          document.body.style.overflow = "";
@@ -200,6 +202,7 @@
 
        const HIDE_FALLBACK_MS = 300;
        let hideTimer = null;
+       let menuShouldBeOpen = false;
 
        function openMenu() {
          if (hideTimer) {
@@ -207,8 +210,10 @@
            hideTimer = null;
          }
          mobileMenu.hidden = false;
+         menuShouldBeOpen = true;
          requestAnimationFrame(() => {
-           mobileMenu.classList.add("mobile-menu--open");
+           /* A close in the same frame must not be undone by this callback. */
+           if (menuShouldBeOpen) mobileMenu.classList.add("mobile-menu--open");
          });
          mobileMenuToggle.setAttribute("aria-expanded", "true");
          mobileMenuToggle.setAttribute("aria-label", "Close menu");
@@ -285,8 +290,7 @@
        const mobileNavLinks = mobileMenu.querySelectorAll(".mobile-menu__list a");
        mobileNavLinks.forEach((link) => {
          link.addEventListener("click", () => {
-           const href = link.getAttribute("href");
-           const to = href.startsWith("./") ? href.slice(2).replace(/\/$/, "") || "home" : "home";
+           const to = getDestination(link.getAttribute("href"));
            const from = getPageFromPath();
            if (window.Analytics) {
              window.Analytics.track(`mobile-nav:${from}-${to}`, { from, to });
@@ -299,14 +303,28 @@
      const navbarList = document.querySelector(".navbar__list");
      let currentPage = "home";
 
+     function pageFromPath(pathname) {
+       const path = (pathname || "").replace(/\/+$/, "");
+       if (path === "" || path === "/index.html") return "home";
+       const segment = path.split("/").pop();
+       return ["home", "work", "film"].includes(segment) ? segment : "unknown";
+     }
+
      function getPageFromPath() {
-       const path = window.location.pathname;
-       if (path === "/" || path === "") return "home";
-       const match = path.match(/\/(\w+)\/?$/);
-       if (!match) return "unknown";
-       const page = match[1];
-       if (["home", "work", "film"].includes(page)) return page;
-       return "unknown";
+       return pageFromPath(window.location.pathname);
+     }
+
+     /* Resolve the href instead of pattern-matching it: both secondary-navbar
+        and home-navbar hrefs are page-relative, so "./" is /work/ from the work
+        page and /film/ from the film page. String tests on the raw href scored
+        every click from a subpage as "home". */
+     function getDestination(href) {
+       if (!href) return "unknown";
+       try {
+         return pageFromPath(new URL(href, window.location.href).pathname);
+       } catch (e) {
+         return "unknown";
+       }
      }
 
      if (navbarList) {
@@ -314,8 +332,8 @@
        navbarList.addEventListener("click", (e) => {
          const link = e.target.closest("a");
          if (!link) return;
-         const href = link.getAttribute("href");
-         const dest = href.startsWith("./") ? href.slice(2).replace(/\/$/, "") || "home" : "home";
+         const dest = getDestination(link.getAttribute("href"));
+         if (dest === "unknown") return;
          if (dest === currentPage && dest !== "home") return;
          if (currentPage === "unknown") return;
          if (window.Analytics && typeof window.Analytics.track === "function") {
@@ -335,66 +353,29 @@
 
    }
 
-  /* ---------- Skip link tracking ---------- */
-  const skipLink = document.querySelector(".skip-link");
-  if (skipLink) {
-    skipLink.addEventListener("click", () => {
-      if (window.Analytics) {
-        window.Analytics.track("nav:skip-link");
-      }
-    });
-  }
-
-  /* ---------- LinkedIn click tracking ---------- */
-  const linkedinLink = document.querySelector(".btn.btn--secondary");
-  if (linkedinLink) {
-    linkedinLink.addEventListener("click", () => {
-      if (window.Analytics) {
-        window.Analytics.track("hero:linkedin");
-      }
-    });
-  }
-
-  /* ---------- Experience view work tracking ---------- */
-  const viewWorkLink = document.querySelector(".experience__view-work");
-  if (viewWorkLink) {
-    viewWorkLink.addEventListener("click", () => {
-      if (window.Analytics) {
-        window.Analytics.track("experience:view-work");
-      }
-    });
-  }
-
-  /* ---------- Logo click tracking ---------- */
-  const navbarLogo = document.querySelector(".navbar__logo");
-  if (navbarLogo) {
-    navbarLogo.addEventListener("click", () => {
-      if (window.Analytics) {
-        window.Analytics.track("logo:click", { location: "navbar" });
-      }
-    });
-  }
-
-  const footerLogo = document.querySelector(".footer__logo");
-  if (footerLogo) {
-    footerLogo.addEventListener("click", () => {
-      if (window.Analytics) {
-        window.Analytics.track("logo:click", { location: "footer" });
-      }
-    });
-  }
-
-  /* ---------- 404 page tracking ---------- */
-  if (window.location.pathname === "/404") {
-    if (window.Analytics) {
-      window.Analytics.track("404-page:visit", { referrer: document.referrer });
+  /* ---------- Click tracking ----------
+     Runs from init(), i.e. after components:loaded. The navbar and footer are
+     fetched fragments, so the logo links do not exist while this file is being
+     parsed: the old top-level version bound nothing and every logo event was
+     dead. Injected nodes exist here. */
+  function initTracking() {
+    const skipLink = document.querySelector(".skip-link");
+    if (skipLink) {
+      skipLink.addEventListener("click", () => {
+        if (window.Analytics) {
+          window.Analytics.track("nav:skip-link");
+        }
+      });
     }
 
-    const homeLink = document.querySelector(".page__link");
-    if (homeLink) {
-      homeLink.addEventListener("click", () => {
+    /* Scoped to the LinkedIn anchor. A bare ".btn.btn--secondary" also matches
+       the project modal's PREVIOUS/NEXT controls once that dialog exists, and
+       would then track hero clicks on the work page. */
+    const linkedinLink = document.querySelector('a.btn--secondary[href*="linkedin"]');
+    if (linkedinLink) {
+      linkedinLink.addEventListener("click", () => {
         if (window.Analytics) {
-          window.Analytics.track("404-nav:home-click", {});
+          window.Analytics.track("hero:linkedin");
         }
       });
     }
@@ -403,7 +384,7 @@
     if (navbarLogo) {
       navbarLogo.addEventListener("click", () => {
         if (window.Analytics) {
-          window.Analytics.track("404-nav:logo-click", { location: "navbar" });
+          window.Analytics.track("logo:click", { location: "navbar" });
         }
       });
     }
@@ -412,7 +393,23 @@
     if (footerLogo) {
       footerLogo.addEventListener("click", () => {
         if (window.Analytics) {
-          window.Analytics.track("404-nav:logo-click", { location: "footer" });
+          window.Analytics.track("logo:click", { location: "footer" });
+        }
+      });
+    }
+
+    /* GitHub Pages serves 404.html at the requested URL, so the pathname is
+       never "/404". .page__link exists only on that document. The logo clicks
+       there are already covered by the two handlers above. */
+    const homeLink = document.querySelector(".page__link");
+    if (homeLink) {
+      if (window.Analytics) {
+        window.Analytics.track("404-page:visit", { referrer: document.referrer });
+      }
+
+      homeLink.addEventListener("click", () => {
+        if (window.Analytics) {
+          window.Analytics.track("404-nav:home-click", {});
         }
       });
     }
@@ -435,7 +432,17 @@
       }
     });
   }
-  window.addEventListener("scroll", checkScrollDepth, { passive: true });
+  /* Reading scrollHeight forces layout, so run at most once per frame. */
+  let scrollTicking = false;
+  function onScrollDepth() {
+    if (scrollTicking) return;
+    scrollTicking = true;
+    requestAnimationFrame(() => {
+      scrollTicking = false;
+      checkScrollDepth();
+    });
+  }
+  window.addEventListener("scroll", onScrollDepth, { passive: true });
 
   /* ---------- Work page: filter ---------- */
   const filterPills = document.querySelectorAll(".filter-pill");
@@ -449,6 +456,8 @@
       pill.classList.add("filter-pill--active");
       pill.setAttribute("aria-pressed", "true");
       const filterValue = pill.dataset.keyword;
+      /* A pill without data-keyword would otherwise hide every card. */
+      if (!filterValue) return;
       document.querySelectorAll(".project-card").forEach((card) => {
         const keywordsStr = card.dataset.keywords || "";
         const keywords = keywordsStr ? keywordsStr.split(/\s+/).filter(Boolean) : [];
@@ -474,7 +483,7 @@
       projectGrid.querySelectorAll(".project-card"),
     );
     projectCards.sort(
-      (a, b) => parseInt(b.dataset.year) - parseInt(a.dataset.year),
+      (a, b) => (parseInt(b.dataset.year, 10) || 0) - (parseInt(a.dataset.year, 10) || 0),
     );
     projectCards.forEach((card) => projectGrid.appendChild(card));
   }
@@ -485,6 +494,9 @@
 function openLightboxForElement(el) {
     const card = el.closest(".project-card");
     if (card && card.dataset.details) return;
+    /* work/ loads lightbox.js after this file; a missing Lightbox would be a
+       TypeError on click instead of a no-op. */
+    if (!window.Lightbox || typeof window.Lightbox.open !== "function") return;
     const slug = (card && card.dataset.slug) || "unknown";
     if (window.Analytics && typeof window.Analytics.track === "function") {
       window.Analytics.track(`project-${slug}:open`, { slug });
